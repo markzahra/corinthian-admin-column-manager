@@ -196,8 +196,8 @@ final class FilterValues {
 			if ( '' !== $search ) {
 				$where .= $wpdb->prepare( ' AND m.meta_value LIKE %s', $wpdb->esc_like( $search ) . '%' );
 			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Cached above; the table name is core's, $scope and $where are prepared.
-			$values = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT m.meta_value FROM {$table} AS m {$scope} WHERE {$where} AND m.meta_value <> '' ORDER BY m.meta_value ASC LIMIT %d OFFSET %d", $per_page + 1, $offset ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Cached above; $scope and $where are prepared.
+			$values = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT m.meta_value FROM %i AS m {$scope} WHERE {$where} AND m.meta_value <> '' ORDER BY m.meta_value ASC LIMIT %d OFFSET %d", $table, $per_page + 1, $offset ) );
 			wp_cache_set( $cache_key, $values, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		}
 		$out = array();

@@ -16,3 +16,4 @@ package.json
 package-lock.json
 README.md
 .wordpress-org
+composer.lock

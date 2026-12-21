@@ -52,9 +52,7 @@ final class TableUiTest extends WP_UnitTestCase {
 	private function styles( bool $fit ): string {
 		$this->make_set( array( 'fit_width' => $fit ) );
 		$screen = $this->plugin->screens->get( 'post:post' );
-		ob_start();
-		( new TableUi( $this->plugin ) )->print_styles( $screen );
-		return (string) ob_get_clean();
+		return ( new TableUi( $this->plugin ) )->layout_css( $screen );
 	}
 
 	public function test_sets_scroll_sideways_by_default(): void {
@@ -76,18 +74,14 @@ final class TableUiTest extends WP_UnitTestCase {
 				'sticky_header' => true,
 			)
 		);
-		ob_start();
-		( new TableUi( $this->plugin ) )->print_styles( $this->plugin->screens->get( 'post:post' ) );
-		$html = (string) ob_get_clean();
+		$html = ( new TableUi( $this->plugin ) )->layout_css( $this->plugin->screens->get( 'post:post' ) );
 		$this->assertStringContainsString( 'var(--wp-admin--admin-bar--height,32px)', $html );
 		$this->assertStringNotContainsString( 'top:32px', $html );
 	}
 
 	public function test_sticky_header_on_a_scrolling_set_sticks_to_the_page(): void {
 		$this->make_set( array( 'sticky_header' => true ) );
-		ob_start();
-		( new TableUi( $this->plugin ) )->print_styles( $this->plugin->screens->get( 'post:post' ) );
-		$html = (string) ob_get_clean();
+		$html = ( new TableUi( $this->plugin ) )->layout_css( $this->plugin->screens->get( 'post:post' ) );
 		$this->assertStringNotContainsString( 'max-block-size', $html );
 		$this->assertStringContainsString( '.corinthian-scroll{overflow:visible}', $html );
 		$this->assertStringContainsString( 'inset-block-start:var(--wp-admin--admin-bar--height,32px)', $html );

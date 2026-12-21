@@ -126,7 +126,9 @@ final class SetRepository {
 				continue;
 			}
 			$seen[ $config->id ] = true;
-			$columns[]           = $config->to_array();
+			$column              = $config->to_array();
+			$column['settings']  = self::clean_deep( $column['settings'] );
+			$columns[]           = $column;
 		}
 
 		$row = array(
@@ -202,7 +204,24 @@ final class SetRepository {
 			$own['default_order']   = 'desc' === strtolower( (string) ( $settings['default_order'] ?? '' ) ) ? 'desc' : 'asc';
 		}
 		$handled = array( 'roles', 'users', 'horizontal_scroll', 'sticky_header', 'per_page', 'default_orderby', 'default_order' );
-		return $own + array_diff_key( $settings, array_flip( $handled ) );
+		return $own + self::clean_deep( array_diff_key( $settings, array_flip( $handled ) ) );
+	}
+
+	/**
+	 * Column and add-on settings are free-form, so every key and string in them is cleaned as text.
+	 */
+	private static function clean_deep( mixed $value ): mixed {
+		if ( is_array( $value ) ) {
+			$out = array();
+			foreach ( $value as $key => $item ) {
+				$out[ is_int( $key ) ? $key : sanitize_text_field( (string) $key ) ] = self::clean_deep( $item );
+			}
+			return $out;
+		}
+		if ( is_string( $value ) ) {
+			return sanitize_textarea_field( $value );
+		}
+		return is_scalar( $value ) ? $value : null;
 	}
 
 	/**

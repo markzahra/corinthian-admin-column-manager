@@ -30,8 +30,8 @@ final class TableUi {
 			return;
 		}
 		$this->apply_list_defaults( $screen );
-		add_action( 'admin_head', fn() => $this->print_styles( $screen ) );
 		add_action( 'admin_enqueue_scripts', fn() => $this->enqueue( $screen ) );
+		add_action( 'admin_enqueue_scripts', fn() => $this->enqueue_layout( $screen ) );
 		// Not every list table has a tablenav hook, so print in the footer and move it.
 		add_action( 'admin_footer', fn() => $this->print_switcher( $screen ) );
 	}
@@ -56,7 +56,7 @@ final class TableUi {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list state.
 		$by = sanitize_text_field( (string) ( $set->settings['default_orderby'] ?? '' ) );
-		if ( '' === $by || ! empty( $_GET['orderby'] ) || ! empty( $_GET['s'] ) || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) {
+		if ( '' === $by || ! empty( $_GET['orderby'] ) || ! empty( $_GET['s'] ) || 'GET' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) ) {
 			return;
 		}
 		if ( str_starts_with( $by, 'corinthian-' ) && ! $screen->sort_target( $by ) ) {
@@ -70,10 +70,10 @@ final class TableUi {
 		$_REQUEST['order']   = $order;
 	}
 
-	public function print_styles( Screen $screen ): void {
+	public function layout_css( Screen $screen ): string {
 		$set = $screen->active_set();
 		if ( ! $set ) {
-			return;
+			return '';
 		}
 
 		$rules     = array();
@@ -115,15 +115,24 @@ final class TableUi {
 		}
 		$rules[] = '.corinthian-switcher{display:inline-flex;gap:6px;align-items:center;margin:0 8px 0 0}';
 
-		echo '<style id="corinthian-table">' . implode( '', $rules ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from integers and sanitized class names.
-		if ( $fit ) {
+		return implode( '', $rules );
+	}
+
+	public function enqueue_layout( Screen $screen ): void {
+		$css = $this->layout_css( $screen );
+		if ( '' === $css ) {
 			return;
 		}
-		?>
-		<script>
-		document.addEventListener('DOMContentLoaded',function(){var t=document.querySelector('table.wp-list-table');if(t&&!t.parentNode.classList.contains('corinthian-scroll')){var w=document.createElement('div');w.className='corinthian-scroll';t.parentNode.insertBefore(w,t);w.appendChild(t);}});
-		</script>
-		<?php
+		wp_register_style( 'corinthian-layout', false, array(), CORINTHIAN_VERSION );
+		wp_enqueue_style( 'corinthian-layout' );
+		wp_add_inline_style( 'corinthian-layout', $css );
+		if ( ! empty( $screen->active_set()?->settings['fit_width'] ) ) {
+			return;
+		}
+		// Printed in the head so the wrapper exists before the table scripts' DOMContentLoaded handlers run.
+		wp_register_script( 'corinthian-scroll', false, array(), CORINTHIAN_VERSION, false );
+		wp_enqueue_script( 'corinthian-scroll' );
+		wp_add_inline_script( 'corinthian-scroll', "document.addEventListener('DOMContentLoaded',function(){var t=document.querySelector('table.wp-list-table');if(t&&!t.parentNode.classList.contains('corinthian-scroll')){var w=document.createElement('div');w.className='corinthian-scroll';t.parentNode.insertBefore(w,t);w.appendChild(t);}});" );
 	}
 
 	public const WIDTHS_META_PREFIX = 'corinthian_widths_';
@@ -191,7 +200,7 @@ final class TableUi {
 		<div class="corinthian-switcher alignleft actions" hidden>
 			<?php if ( count( $sets ) > 1 ) : ?>
 				<label class="screen-reader-text" for="corinthian-set"><?php esc_html_e( 'Column set', 'corinthian-admin-column-manager' ); ?></label>
-				<select id="corinthian-set" form="corinthian-none" onchange="window.location.href=this.value">
+				<select id="corinthian-set" form="corinthian-none">
 					<?php foreach ( $sets as $set ) : ?>
 						<option value="<?php echo esc_url( self::switch_url( $screen->key(), $set->id ) ); ?>" <?php selected( $active && $active->id === $set->id ); ?>><?php echo esc_html( $set->title ); ?></option>
 					<?php endforeach; ?>
@@ -202,10 +211,10 @@ final class TableUi {
 				<a class="button" href="<?php echo esc_url( EditorPage::url( $screen->key(), $active ? $active->id : 0 ) ); ?>"><?php esc_html_e( 'Edit columns', 'corinthian-admin-column-manager' ); ?></a>
 			<?php endif; ?>
 		</div>
-		<script>
-		(function(){var s=document.querySelector('.corinthian-switcher'),n=document.querySelector('.tablenav.top');if(!s)return;if(n){var b=n.querySelector('.tablenav-pages, br.clear');n.insertBefore(s,b);}else{var t=document.querySelector('.wp-list-table');if(t)t.closest('form,div').insertAdjacentElement('beforebegin',s);}s.hidden=false;})();
-		</script>
 		<?php
+		wp_register_script( 'corinthian-switcher', false, array(), CORINTHIAN_VERSION, true );
+		wp_enqueue_script( 'corinthian-switcher' );
+		wp_add_inline_script( 'corinthian-switcher', "(function(){var s=document.querySelector('.corinthian-switcher'),n=document.querySelector('.tablenav.top'),c=document.getElementById('corinthian-set');if(!s)return;if(c)c.addEventListener('change',function(){window.location.href=c.value;});if(n){var b=n.querySelector('.tablenav-pages, br.clear');n.insertBefore(s,b);}else{var t=document.querySelector('.wp-list-table');if(t)t.closest('form,div').insertAdjacentElement('beforebegin',s);}s.hidden=false;})();" );
 	}
 
 	public static function switch_url( string $screen_key, int $set_id ): string {
