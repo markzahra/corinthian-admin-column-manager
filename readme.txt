@@ -1,5 +1,5 @@
 === Corinthian Admin Column Manager ===
-Contributors: jeangalea
+Contributors: markzahra
 Tags: admin columns, columns, list table, custom fields, sort
 Requires at least: 6.9
 Tested up to: 7.1

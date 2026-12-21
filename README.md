@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--2.0--or--later-5C9E31?style=for-the-badge" alt="License"></a>
-  <a href="https://github.com/jgalea"><img src="https://img.shields.io/badge/BUILT%20BY-JEAN%20GALEA-8A2BE2?style=for-the-badge" alt="Built by"></a>
+  <a href="https://github.com/markzahra"><img src="https://img.shields.io/badge/BUILT%20BY-MARK%20ZAHRA-8A2BE2?style=for-the-badge" alt="Built by"></a>
 </p>
 
 <p align="center"><strong>Choose, order, resize and sort the columns on every WordPress admin list screen, and save column sets per screen and role.</strong></p>
@@ -17,7 +17,7 @@
 - `wp corinthian import-admin-columns` to bring over views saved by the Admin Columns plugin
 - Network Users and Sites screens on multisite
 
-[Corinthian Pro](https://github.com/jgalea/corinthian-pro) adds smart filters and saved segments, inline and bulk editing, CSV export, conditional formatting and plugin integrations.
+[Corinthian Pro](https://github.com/markzahra/corinthian-pro) adds smart filters and saved segments, inline and bulk editing, CSV export, conditional formatting and plugin integrations.
 
 ## Requirements
 
@@ -26,7 +26,7 @@
 
 ## Install
 
-Download `corinthian-admin-column-manager.zip` from the [latest release](https://github.com/jgalea/corinthian-admin-column-manager/releases/latest) and upload it under Plugins → Add New → Upload Plugin, then go to Settings → Columns.
+Download `corinthian-admin-column-manager.zip` from the [latest release](https://github.com/markzahra/corinthian-admin-column-manager/releases/latest) and upload it under Plugins → Add New → Upload Plugin, then go to Settings → Columns.
 
 ## Development
 
