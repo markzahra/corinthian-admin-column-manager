@@ -9,8 +9,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * A kind of column. One instance per type; per-column choices live in Config.
  *
- * Optional capabilities are separate interfaces (Sortable, Filterable,
- * Editable, Exportable) so a type only implements what it supports.
+ * Optional capabilities are separate interfaces (Sortable, ConditionallySortable)
+ * so a type only implements what it supports.
  */
 interface ColumnType {
 

@@ -3,19 +3,18 @@
 namespace Corinthian\Columns\Types;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Filterable;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
 use WP_Post;
 
 defined( 'ABSPATH' ) || exit;
 
-class DateType extends AbstractPostType implements Sortable, Filterable {
+class DateType extends AbstractPostType implements Sortable {
 
 	/**
 	 * @param 'date'|'modified' $field
 	 */
-	public function __construct( private string $field ) {}
+	public function __construct( protected string $field ) {}
 
 	public function key(): string {
 		return 'date' === $this->field ? 'post.published_date' : 'post.modified_date';
@@ -83,14 +82,5 @@ class DateType extends AbstractPostType implements Sortable, Filterable {
 		global $wpdb;
 		$col = $wpdb->posts . ( 'date' === $this->field ? '.post_date' : '.post_modified' );
 		return $this->order_by( $clauses, $col, $order );
-	}
-
-	public function filter_operators( Config $config, Screen $screen ): array {
-		return PostFilter::date_ops();
-	}
-
-	public function filter_condition( Config $config, string $op, mixed $value, Screen $screen, string $alias ): ?array {
-		global $wpdb;
-		return PostFilter::wrap( PostFilter::date_where( $wpdb->posts . ( 'date' === $this->field ? '.post_date' : '.post_modified' ), $op, $value ) );
 	}
 }

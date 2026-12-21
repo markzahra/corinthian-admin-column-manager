@@ -5,20 +5,15 @@ namespace Corinthian\Columns\Types\Media;
 use Corinthian\Columns\Config;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
-use Corinthian\Columns\Types\Users\FilterSql;
-use Corinthian\Columns\Types\Users\FiltersField;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * File size, width and height, sorted through the cached post meta in MediaMeta.
  */
-final class MediaMetricType extends AbstractMediaType implements Sortable, Filterable {
+class MediaMetricType extends AbstractMediaType implements Sortable {
 
-	use FiltersField;
-
-	private const KEYS = array(
+	protected const KEYS = array(
 		'file_size' => MediaMeta::FILESIZE,
 		'width'     => MediaMeta::WIDTH,
 		'height'    => MediaMeta::HEIGHT,
@@ -62,22 +57,5 @@ final class MediaMetricType extends AbstractMediaType implements Sortable, Filte
 		MediaMeta::backfill();
 		$sub = $this->meta_subselect( $wpdb->postmeta, 'post_id', "{$wpdb->posts}.ID", self::KEYS[ $this->field ] );
 		return $this->order_by( $clauses, "CAST({$sub} AS UNSIGNED)", $order, self::blank( $sub ) );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => FilterSql::NUMBER,
-			'meta' => array(
-				'table'     => $wpdb->postmeta,
-				'id_column' => 'post_id',
-				'outer_id'  => "{$wpdb->posts}.ID",
-				'key'       => self::KEYS[ $this->field ],
-			),
-		);
-	}
-
-	protected function before_filter(): void {
-		MediaMeta::backfill();
 	}
 }

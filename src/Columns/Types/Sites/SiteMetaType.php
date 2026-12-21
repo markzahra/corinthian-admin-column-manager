@@ -3,9 +3,7 @@
 namespace Corinthian\Columns\Types\Sites;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Filterable;
 use Corinthian\Columns\Sortable;
-use Corinthian\Columns\Types\Users\FilterSql;
 use Corinthian\Screens\Screen;
 
 defined( 'ABSPATH' ) || exit;
@@ -13,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Any key in the site meta table (wp_blogmeta).
  */
-final class SiteMetaType extends AbstractSiteType implements Sortable, Filterable {
+class SiteMetaType extends AbstractSiteType implements Sortable {
 
 	public function __construct() {
 		parent::__construct( 'meta' );
@@ -50,11 +48,11 @@ final class SiteMetaType extends AbstractSiteType implements Sortable, Filterabl
 		);
 	}
 
-	private function key_of( Config $config ): string {
+	protected function key_of( Config $config ): string {
 		return (string) $config->setting( 'meta_key', '' );
 	}
 
-	private function display( Config $config ): string {
+	protected function display( Config $config ): string {
 		return (string) $config->setting( 'display', 'text' );
 	}
 
@@ -101,33 +99,5 @@ final class SiteMetaType extends AbstractSiteType implements Sortable, Filterabl
 		$sub  = $this->meta_subselect( $wpdb->blogmeta, 'blog_id', "{$wpdb->blogs}.blog_id", $key );
 		$sort = 'number' === $this->display( $config ) ? "CAST({$sub} AS DECIMAL(30,6))" : $sub;
 		return $this->order_by( $clauses, $sort, $order, self::blank( $sub ) );
-	}
-
-	public function filter_operators( Config $config, Screen $screen ): array {
-		return FilterSql::meta_operators( $this->display( $config ) );
-	}
-
-	public function filter_condition( Config $config, string $op, mixed $value, Screen $screen, string $alias ): ?array {
-		global $wpdb;
-		$key = $this->key_of( $config );
-		if ( '' === $key ) {
-			return null;
-		}
-		$where = FilterSql::meta(
-			FilterSql::meta_kind( $this->display( $config ) ),
-			$op,
-			$value,
-			array(
-				'table'     => $wpdb->blogmeta,
-				'id_column' => 'blog_id',
-				'outer_id'  => "{$wpdb->blogs}.blog_id",
-				'key'       => $key,
-			),
-			$alias
-		);
-		return null === $where ? null : array(
-			'join'  => '',
-			'where' => $where,
-		);
 	}
 }

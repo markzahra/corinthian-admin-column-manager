@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Preset over user meta that other plugins already write. Corinthian tracks no logins itself.
  */
-final class UserLastLoginType extends UserMetaType {
+class UserLastLoginType extends UserMetaType {
 
 	private const CANDIDATES = array( 'last_login', '_last_login', 'last_login_time', 'wfls-last-login', 'last_activity', 'wc_last_active' );
 

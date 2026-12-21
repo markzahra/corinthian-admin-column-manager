@@ -5,13 +5,10 @@ namespace Corinthian\Columns\Types\Users;
 use Corinthian\Columns\Config;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
 
 defined( 'ABSPATH' ) || exit;
 
-final class UserDateType extends AbstractUserType implements Sortable, Filterable {
-
-	use FiltersField;
+class UserDateType extends AbstractUserType implements Sortable {
 
 	public function __construct() {
 		parent::__construct( 'registered' );
@@ -42,13 +39,5 @@ final class UserDateType extends AbstractUserType implements Sortable, Filterabl
 		global $wpdb;
 		$column = "{$wpdb->users}.user_registered";
 		return $this->order_by( $clauses, $column, $order, "({$column} IS NULL OR {$column} < '1000-01-01')" );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => FilterSql::DATE,
-			'expr' => "{$wpdb->users}.user_registered",
-		);
 	}
 }

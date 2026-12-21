@@ -5,18 +5,15 @@ namespace Corinthian\Columns\Types\Users;
 use Corinthian\Columns\Config;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Columns that live on the users table.
  */
-class UserFieldType extends AbstractUserType implements Sortable, Filterable {
+class UserFieldType extends AbstractUserType implements Sortable {
 
-	use FiltersField;
-
-	private const COLUMNS = array(
+	protected const COLUMNS = array(
 		'id'           => 'ID',
 		'username'     => 'user_login',
 		'display_name' => 'display_name',
@@ -56,13 +53,5 @@ class UserFieldType extends AbstractUserType implements Sortable, Filterable {
 		global $wpdb;
 		$column = "{$wpdb->users}." . self::COLUMNS[ $this->field ];
 		return $this->order_by( $clauses, $column, $order, 'id' === $this->field ? null : self::blank( $column ) );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => 'id' === $this->field ? FilterSql::NUMBER : FilterSql::TEXT,
-			'expr' => "{$wpdb->users}." . self::COLUMNS[ $this->field ],
-		);
 	}
 }

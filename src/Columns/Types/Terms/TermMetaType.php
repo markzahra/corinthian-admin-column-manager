@@ -7,7 +7,7 @@ use Corinthian\Screens\Screen;
 
 defined( 'ABSPATH' ) || exit;
 
-final class TermMetaType extends AbstractMetaType {
+class TermMetaType extends AbstractMetaType {
 
 	protected function prefix(): string {
 		return 'term';
@@ -28,11 +28,6 @@ final class TermMetaType extends AbstractMetaType {
 
 	protected function outer_id(): string {
 		return 't.term_id';
-	}
-
-	protected function meta_scope( Screen $screen ): string {
-		global $wpdb;
-		return $wpdb->prepare( "INNER JOIN {$wpdb->term_taxonomy} AS x ON x.term_id = m.term_id AND x.taxonomy = %s", $screen->subtype() ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	protected function read_meta( int $object_id, string $key ): array {

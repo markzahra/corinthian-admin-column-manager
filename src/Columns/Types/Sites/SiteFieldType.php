@@ -3,10 +3,7 @@
 namespace Corinthian\Columns\Types\Sites;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Filterable;
 use Corinthian\Columns\Sortable;
-use Corinthian\Columns\Types\Users\FilterSql;
-use Corinthian\Columns\Types\Users\FiltersField;
 use Corinthian\Screens\Screen;
 
 defined( 'ABSPATH' ) || exit;
@@ -14,11 +11,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Text and number columns that live on the blogs table: id, domain and path.
  */
-final class SiteFieldType extends AbstractSiteType implements Sortable, Filterable {
+class SiteFieldType extends AbstractSiteType implements Sortable {
 
-	use FiltersField;
-
-	private const COLUMNS = array(
+	protected const COLUMNS = array(
 		'id'     => 'blog_id',
 		'domain' => 'domain',
 		'path'   => 'path',
@@ -49,13 +44,5 @@ final class SiteFieldType extends AbstractSiteType implements Sortable, Filterab
 		global $wpdb;
 		$column = "{$wpdb->blogs}." . self::COLUMNS[ $this->field ];
 		return $this->order_by( $clauses, $column, $order, 'id' === $this->field ? null : self::blank( $column ) );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => 'id' === $this->field ? FilterSql::NUMBER : FilterSql::TEXT,
-			'expr' => "{$wpdb->blogs}." . self::COLUMNS[ $this->field ],
-		);
 	}
 }

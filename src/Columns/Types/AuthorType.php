@@ -3,18 +3,13 @@
 namespace Corinthian\Columns\Types;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Editable;
-use Corinthian\Columns\Filterable;
-use Corinthian\Columns\FilterOptions;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
 use WP_Post;
 
 defined( 'ABSPATH' ) || exit;
 
-final class AuthorType extends AbstractPostType implements Sortable, Filterable, FilterOptions, Editable {
-
-	use EditsPost;
+class AuthorType extends AbstractPostType implements Sortable {
 
 	private const COLUMNS = array(
 		'display_name' => 'display_name',
@@ -94,34 +89,5 @@ final class AuthorType extends AbstractPostType implements Sortable, Filterable,
 		$col              = $alias . '.' . self::COLUMNS[ $this->display( $config ) ];
 		$clauses['join'] .= " LEFT JOIN {$wpdb->users} AS {$alias} ON {$alias}.ID = {$wpdb->posts}.post_author";
 		return $this->order_by( $clauses, $col, $order, "{$col} IS NULL OR {$col} = ''" );
-	}
-
-	public function filter_operators( Config $config, Screen $screen ): array {
-		return FilterValues::in_ops( $this, $config, $screen, true );
-	}
-
-	public function filter_options( Config $config, Screen $screen, string $search, int $page, int $per_page ): array {
-		return FilterValues::users( $search, $page, $per_page );
-	}
-
-	public function filter_labels( Config $config, Screen $screen, array $values ): array {
-		return FilterValues::user_labels( $values );
-	}
-
-	public function filter_condition( Config $config, string $op, mixed $value, Screen $screen, string $alias ): ?array {
-		global $wpdb;
-		$col = "{$wpdb->posts}.post_author";
-		$has = "EXISTS (SELECT 1 FROM {$wpdb->users} AS {$alias} WHERE {$alias}.ID = {$col})";
-		return PostFilter::wrap(
-			match ( $op ) {
-				'empty'     => "NOT {$has}",
-				'not_empty' => $has,
-				default     => PostFilter::in_where( $col, $op, $value, true ),
-			}
-		);
-	}
-
-	protected function edit_kind(): string {
-		return 'author';
 	}
 }

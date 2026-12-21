@@ -236,7 +236,10 @@ final class TableUi {
 		$screen_key = rawurldecode( sanitize_text_field( wp_unslash( $_GET['screen'] ?? '' ) ) );
 		$set_id     = absint( $_GET['set'] ?? 0 );
 		$screen     = $this->plugin->screens->get( $screen_key );
-		$set        = $set_id ? $this->plugin->sets->find( $set_id ) : null;
+		if ( $screen && ! $screen->user_can_list() ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to change the columns on this screen.', 'corinthian-admin-column-manager' ), 403 );
+		}
+		$set = $set_id ? $this->plugin->sets->find( $set_id ) : null;
 
 		if ( $screen && $set && $set->screen === $screen_key && $set->visible_to( wp_get_current_user() ) ) {
 			update_user_meta( get_current_user_id(), SetRepository::active_meta_key( $screen_key ), $set->id );

@@ -12,12 +12,19 @@ $corinthian_clean_site = static function () use ( $wpdb ): void {
 	foreach ( $native as $corinthian_option ) {
 		delete_option( $corinthian_option );
 	}
-	delete_post_meta_by_key( '_corinthian_word_count' );
+	foreach ( array( '_corinthian_word_count', '_corinthian_filesize', '_corinthian_width', '_corinthian_height' ) as $corinthian_meta_key ) {
+		delete_post_meta_by_key( $corinthian_meta_key );
+	}
 	wp_clear_scheduled_hook( 'corinthian_word_count_backfill' );
 };
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $corinthian_site_id ) {
+	foreach ( get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	) as $corinthian_site_id ) {
 		switch_to_blog( (int) $corinthian_site_id );
 		$corinthian_clean_site();
 		restore_current_blog();

@@ -4,7 +4,7 @@ Tags: admin columns, columns, list table, custom fields, sort
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,11 +54,15 @@ Yes. Call `corinthian_register_set()` from the `corinthian_register_types` actio
 
 == Developers ==
 
-Corinthian is built to be extended. Column types implement `Corinthian\Columns\ColumnType`, plus `Sortable`, `Filterable` and `Editable` for the features they support, and register on the `corinthian_register_types` action.
+Corinthian is built to be extended. Column types implement `Corinthian\Columns\ColumnType`, plus `Sortable` when they sort, and register on the `corinthian_register_types` action. The `corinthian_type_class` filter swaps a built-in column type for a subclass that takes the same constructor arguments, so an add-on can extend the built-in columns.
 
-PHP hooks: `corinthian_register_types`, `corinthian_screens`, `corinthian_booted`, `corinthian_query_sql`, `corinthian_type_description`, `corinthian_table_payload`, `corinthian_table_enqueue`, `corinthian_editor_payload`, `corinthian_editor_enqueue`, `corinthian_switcher_actions`, `corinthian_cell` and `corinthian_manage_capability`.
+PHP hooks: `corinthian_register_types`, `corinthian_type_class`, `corinthian_screens`, `corinthian_booted`, `corinthian_query_sql`, `corinthian_type_description`, `corinthian_table_payload`, `corinthian_table_enqueue`, `corinthian_editor_payload`, `corinthian_editor_enqueue`, `corinthian_switcher_actions`, `corinthian_cell` and `corinthian_manage_capability`.
 
 JavaScript hooks (`wp.hooks`): the `corinthian.table.ready` action, and the `corinthian.editor.setPanels` and `corinthian.editor.columnToggles` filters.
+
+= Source code =
+
+The admin scripts in `assets/build` are compiled from the files in `assets/src`, which ship with the plugin. The full source, with the build setup, is at https://github.com/markzahra/corinthian-admin-column-manager. To build it, run `npm install` and then `npm run build`.
 
 == Screenshots ==
 
@@ -69,12 +73,14 @@ JavaScript hooks (`wp.hooks`): the `corinthian.table.ready` action, and the `cor
 
 == Changelog ==
 
+= 0.3.0 =
+* Switching column sets from the set switcher now checks that you can open that list screen.
+* Uninstalling also removes the file size, width and height Corinthian stores on media items.
+* The plugin ships the source of its admin scripts, and the readme links to the repository with the build command.
+* Developers can extend a built-in column type through the new `corinthian_type_class` filter.
+
 = 0.2.0 =
-* Date columns filter by on, before, after, between, today, this week, this month, in the last or next number of days, older than a number of days, and in the future.
-* The post title, text, number and date columns filter on whether they're empty, and text matches can start or end with a value.
-* Author, taxonomy and custom field columns list the values in use for Corinthian Admin Column Manager PRO's value picker, with parent names on categories that share a name. People who can't list users see only users who write posts, and a site in a network lists user meta from its own members.
-* Duplicating a column set to another screen leaves out formatting rules and shared segments that use columns the target screen doesn't have.
-* Meta keys on user columns are checked the way WordPress stores them (case, spaces and slashes), and only letters, numbers, dashes and underscores are editable.
+* Duplicating a column set to another screen leaves out saved settings that refer to columns the target screen doesn't have.
 * A column set with a sticky header now keeps its header under the admin bar while the page scrolls, with no scroll box of its own inside the page.
 
 = 0.1.1 =

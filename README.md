@@ -37,7 +37,7 @@ npm run build
 bin/build.sh /path/to/empty/folder   # release zip from the committed HEAD
 ```
 
-Column types implement `Corinthian\Columns\ColumnType`, plus `Sortable`, `Filterable` and `Editable` for the features they support, and register on the `corinthian_register_types` action. The readme lists every PHP and JavaScript hook.
+Column types implement `Corinthian\Columns\ColumnType`, plus `Sortable` when they sort, and register on the `corinthian_register_types` action. The `corinthian_type_class` filter swaps a built-in type for a subclass with the same constructor arguments. The readme lists every PHP and JavaScript hook.
 
 ## License
 

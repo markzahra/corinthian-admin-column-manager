@@ -3,16 +3,12 @@
 namespace Corinthian\Columns\Types;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Editable;
-use Corinthian\Columns\Filterable;
 use Corinthian\Screens\Screen;
 use WP_Post;
 
 defined( 'ABSPATH' ) || exit;
 
-final class ExcerptType extends AbstractPostType implements Filterable, Editable {
-
-	use EditsPost;
+class ExcerptType extends AbstractPostType {
 
 	public function key(): string {
 		return 'post.excerpt';
@@ -47,18 +43,5 @@ final class ExcerptType extends AbstractPostType implements Filterable, Editable
 
 	protected function format( mixed $value, int $object_id, Config $config, Screen $screen ): string {
 		return esc_html( wp_trim_words( (string) $value, max( 1, (int) $config->setting( 'words', 20 ) ), '…' ) );
-	}
-
-	public function filter_operators( Config $config, Screen $screen ): array {
-		return PostFilter::text_ops();
-	}
-
-	public function filter_condition( Config $config, string $op, mixed $value, Screen $screen, string $alias ): ?array {
-		global $wpdb;
-		return PostFilter::wrap( PostFilter::text_where( "{$wpdb->posts}.post_excerpt", $op, $value ) );
-	}
-
-	protected function edit_kind(): string {
-		return 'excerpt';
 	}
 }

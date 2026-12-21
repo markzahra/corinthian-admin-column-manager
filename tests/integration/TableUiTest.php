@@ -4,6 +4,7 @@ namespace Corinthian\Tests;
 
 use Corinthian\Admin\TableUi;
 use Corinthian\Plugin;
+use Corinthian\Sets\SetRepository;
 use WP_UnitTestCase;
 
 final class TableUiTest extends WP_UnitTestCase {
@@ -118,5 +119,69 @@ final class TableUiTest extends WP_UnitTestCase {
 		$this->assertSame( 30, apply_filters( 'edit_post_per_page', 30 ) );
 		$this->assertSame( 'title', $_GET['orderby'] );
 		$this->assertArrayNotHasKey( 'order', $_GET );
+	}
+
+	public function test_switching_sets_needs_the_capability_the_screen_needs(): void {
+		$set        = Plugin::instance()->sets->save(
+			array(
+				'screen'  => 'users',
+				'title'   => 'Everyone',
+				'columns' => array(),
+			)
+		);
+		$subscriber = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		$outcome = $this->switch_set_as( $subscriber, 'users', $set->id );
+
+		$this->assertSame( 'denied', $outcome );
+		$this->assertSame( '', get_user_meta( $subscriber, SetRepository::active_meta_key( 'users' ), true ) );
+	}
+
+	public function test_switching_sets_works_for_users_who_can_open_the_screen(): void {
+		$set   = Plugin::instance()->sets->save(
+			array(
+				'screen'  => 'users',
+				'title'   => 'Everyone',
+				'columns' => array(),
+			)
+		);
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( $admin );
+		}
+
+		$outcome = $this->switch_set_as( $admin, 'users', $set->id );
+
+		$this->assertSame( 'redirected', $outcome );
+		$this->assertSame( (string) $set->id, (string) get_user_meta( $admin, SetRepository::active_meta_key( 'users' ), true ) );
+	}
+
+	/**
+	 * Runs the admin-post handler and reports whether it died or redirected; the redirect is stopped before its exit.
+	 */
+	private function switch_set_as( int $user_id, string $screen_key, int $set_id ): string {
+		wp_set_current_user( $user_id );
+		$_GET     = array(
+			'screen'   => $screen_key,
+			'set'      => (string) $set_id,
+			'_wpnonce' => wp_create_nonce( 'corinthian_switch_set' ),
+		);
+		$_REQUEST = $_GET;
+		$stop     = static function () {
+			throw new \RuntimeException( 'redirect' );
+		};
+		add_filter( 'wp_redirect', $stop );
+		try {
+			( new TableUi( Plugin::instance() ) )->switch_set();
+			return 'returned';
+		} catch ( \WPDieException $e ) {
+			return 'denied';
+		} catch ( \RuntimeException $e ) {
+			return 'redirected';
+		} finally {
+			remove_filter( 'wp_redirect', $stop );
+			$_GET     = array();
+			$_REQUEST = array();
+		}
 	}
 }

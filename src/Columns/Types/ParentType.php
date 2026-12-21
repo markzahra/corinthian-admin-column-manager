@@ -3,17 +3,13 @@
 namespace Corinthian\Columns\Types;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Editable;
-use Corinthian\Columns\Filterable;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
 use WP_Post;
 
 defined( 'ABSPATH' ) || exit;
 
-final class ParentType extends AbstractPostType implements Sortable, Filterable, Editable {
-
-	use EditsPost;
+class ParentType extends AbstractPostType implements Sortable {
 
 	public function key(): string {
 		return 'post.parent';
@@ -48,33 +44,5 @@ final class ParentType extends AbstractPostType implements Sortable, Filterable,
 		$col              = "{$alias}.post_title";
 		$clauses['join'] .= " LEFT JOIN {$wpdb->posts} AS {$alias} ON {$alias}.ID = {$wpdb->posts}.post_parent";
 		return $this->order_by( $clauses, $col, $order, "{$col} IS NULL OR {$col} = ''" );
-	}
-
-	public function filter_operators( Config $config, Screen $screen ): array {
-		return array(
-			array(
-				'op'    => 'eq',
-				'label' => __( 'is', 'corinthian-admin-column-manager' ),
-				'input' => 'number',
-			),
-			array(
-				'op'    => 'empty',
-				'label' => __( 'is top level', 'corinthian-admin-column-manager' ),
-				'input' => 'none',
-			),
-		);
-	}
-
-	public function filter_condition( Config $config, string $op, mixed $value, Screen $screen, string $alias ): ?array {
-		global $wpdb;
-		if ( 'empty' === $op ) {
-			return PostFilter::wrap( "{$wpdb->posts}.post_parent = 0" );
-		}
-		$id = is_scalar( $value ) ? absint( $value ) : 0;
-		return 'eq' === $op && $id > 0 ? PostFilter::wrap( $wpdb->prepare( "{$wpdb->posts}.post_parent = %d", $id ) ) : null; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	}
-
-	protected function edit_kind(): string {
-		return 'parent';
 	}
 }

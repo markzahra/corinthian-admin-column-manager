@@ -7,7 +7,7 @@ use Corinthian\Screens\Screen;
 
 defined( 'ABSPATH' ) || exit;
 
-final class CommentMetaType extends AbstractMetaType {
+class CommentMetaType extends AbstractMetaType {
 
 	protected function prefix(): string {
 		return 'comment';

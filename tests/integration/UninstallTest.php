@@ -3,6 +3,7 @@
 namespace Corinthian\Tests;
 
 use Corinthian\Admin\TableUi;
+use Corinthian\Columns\Types\Media\MediaMeta;
 use Corinthian\Plugin;
 use Corinthian\Sets\SetRepository;
 use WP_UnitTestCase;
@@ -19,6 +20,11 @@ final class UninstallTest extends WP_UnitTestCase {
 		update_option( 'unrelated_option', 'keep' );
 		update_post_meta( $post, '_corinthian_word_count', 12 );
 		update_post_meta( $post, 'unrelated_meta', 'keep' );
+		$image = self::factory()->attachment->create( array( 'post_mime_type' => 'image/jpeg' ) );
+		foreach ( array( MediaMeta::FILESIZE, MediaMeta::WIDTH, MediaMeta::HEIGHT ) as $key ) {
+			update_post_meta( $image, $key, 640 );
+		}
+		update_post_meta( $image, 'unrelated_meta', 'keep' );
 		update_user_meta( $user, SetRepository::active_meta_key( 'post:post' ), 5 );
 		update_user_meta( $user, TableUi::widths_meta_key( 'post:post', 5 ), array( 'a' => 100 ) );
 		update_user_meta( $user, 'unrelated_user_meta', 'keep' );
@@ -36,6 +42,10 @@ final class UninstallTest extends WP_UnitTestCase {
 		$this->assertSame( 'keep', get_option( 'unrelated_option' ) );
 		$this->assertSame( '', get_post_meta( $post, '_corinthian_word_count', true ) );
 		$this->assertSame( 'keep', get_post_meta( $post, 'unrelated_meta', true ) );
+		foreach ( array( MediaMeta::FILESIZE, MediaMeta::WIDTH, MediaMeta::HEIGHT ) as $key ) {
+			$this->assertSame( '', get_post_meta( $image, $key, true ), "{$key} is removed" );
+		}
+		$this->assertSame( 'keep', get_post_meta( $image, 'unrelated_meta', true ) );
 		$this->assertSame( '', get_user_meta( $user, SetRepository::active_meta_key( 'post:post' ), true ) );
 		$this->assertSame( '', get_user_meta( $user, TableUi::widths_meta_key( 'post:post', 5 ), true ) );
 		$this->assertSame( 'keep', get_user_meta( $user, 'unrelated_user_meta', true ) );

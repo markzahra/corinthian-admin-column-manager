@@ -5,20 +5,15 @@ namespace Corinthian\Columns\Types\Comments;
 use Corinthian\Columns\Config;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
-use Corinthian\Columns\Types\Users\FilterSql;
-use Corinthian\Columns\Types\Users\FiltersField;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Columns that live on the comments table.
  */
-class CommentFieldType extends AbstractCommentType implements Sortable, Filterable {
+class CommentFieldType extends AbstractCommentType implements Sortable {
 
-	use FiltersField;
-
-	private const COLUMNS = array(
+	protected const COLUMNS = array(
 		'id'           => 'comment_ID',
 		'author'       => 'comment_author',
 		'author_email' => 'comment_author_email',
@@ -85,56 +80,5 @@ class CommentFieldType extends AbstractCommentType implements Sortable, Filterab
 		global $wpdb;
 		$column = "{$wpdb->comments}." . self::COLUMNS[ $this->field ];
 		return $this->order_by( $clauses, $column, $order, in_array( $this->field, array( 'id', 'status' ), true ) ? null : self::blank( $column ) );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		$expr = "{$wpdb->comments}." . self::COLUMNS[ $this->field ];
-		switch ( $this->field ) {
-			case 'id':
-				return array(
-					'kind' => FilterSql::NUMBER,
-					'expr' => $expr,
-				);
-			case 'status':
-				return array(
-					'kind'    => FilterSql::ENUM,
-					'expr'    => $expr,
-					'options' => array(
-						'approved'   => __( 'Approved', 'corinthian-admin-column-manager' ),
-						'unapproved' => __( 'Pending', 'corinthian-admin-column-manager' ),
-						'spam'       => __( 'Spam', 'corinthian-admin-column-manager' ),
-						'trash'      => __( 'Trash', 'corinthian-admin-column-manager' ),
-					),
-					'map'     => array(
-						'approved'   => array( '1' ),
-						'unapproved' => array( '0' ),
-						'spam'       => array( 'spam' ),
-						'trash'      => array( 'trash', 'post-trashed' ),
-					),
-				);
-			case 'type':
-				$options = array(
-					'comment'   => __( 'Comment', 'corinthian-admin-column-manager' ),
-					'pingback'  => __( 'Pingback', 'corinthian-admin-column-manager' ),
-					'trackback' => __( 'Trackback', 'corinthian-admin-column-manager' ),
-				);
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$present = $wpdb->get_col( "SELECT DISTINCT comment_type FROM {$wpdb->comments} WHERE comment_type NOT IN ('', 'comment', 'pingback', 'trackback') ORDER BY comment_type LIMIT 100" );
-				foreach ( $present as $type ) {
-					$options[ (string) $type ] = (string) $type;
-				}
-				return array(
-					'kind'    => FilterSql::ENUM,
-					'expr'    => $expr,
-					'options' => $options,
-					'map'     => array( 'comment' => array( 'comment', '' ) ),
-				);
-			default:
-				return array(
-					'kind' => FilterSql::TEXT,
-					'expr' => $expr,
-				);
-		}
 	}
 }

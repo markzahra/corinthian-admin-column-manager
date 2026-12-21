@@ -3,19 +3,14 @@
 namespace Corinthian\Columns\Types\Users;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Editable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Profile fields stored as user meta: names, biography and editing preferences.
  */
-class UserProfileType extends AbstractUserType implements Filterable, Editable {
-
-	use EditsUser;
-	use FiltersField;
+class UserProfileType extends AbstractUserType {
 
 	public function label(): string {
 		return match ( $this->field ) {
@@ -47,24 +42,5 @@ class UserProfileType extends AbstractUserType implements Filterable, Editable {
 			'rich_editing' => esc_html( 'true' === $text ? __( 'Yes', 'corinthian-admin-column-manager' ) : __( 'No', 'corinthian-admin-column-manager' ) ),
 			default        => esc_html( $text ),
 		};
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		$sub = $this->meta_subselect( $wpdb->usermeta, 'user_id', "{$wpdb->users}.ID", $this->field );
-		if ( 'rich_editing' === $this->field ) {
-			return array(
-				'kind'    => FilterSql::ENUM,
-				'expr'    => "IF({$sub} = 'false', 'false', 'true')",
-				'options' => array(
-					'true'  => __( 'Yes', 'corinthian-admin-column-manager' ),
-					'false' => __( 'No', 'corinthian-admin-column-manager' ),
-				),
-			);
-		}
-		return array(
-			'kind' => FilterSql::TEXT,
-			'expr' => 'admin_color' === $this->field ? "COALESCE(NULLIF({$sub}, ''), 'fresh')" : $sub,
-		);
 	}
 }

@@ -3,9 +3,6 @@
 namespace Corinthian\Columns\Types;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Editable;
-use Corinthian\Columns\Filterable;
-use Corinthian\Columns\FilterOptions;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
 use WP_Post;
@@ -13,9 +10,7 @@ use WP_Term;
 
 defined( 'ABSPATH' ) || exit;
 
-final class TaxonomyType extends AbstractPostType implements Sortable, Filterable, FilterOptions, Editable {
-
-	use EditsPost;
+class TaxonomyType extends AbstractPostType implements Sortable {
 
 	public function key(): string {
 		return 'post.taxonomy';
@@ -59,7 +54,7 @@ final class TaxonomyType extends AbstractPostType implements Sortable, Filterabl
 		return $out;
 	}
 
-	private function chosen( Config $config, Screen $screen ): string {
+	protected function chosen( Config $config, Screen $screen ): string {
 		$options = $this->taxonomies( $screen->subtype() );
 		$chosen  = (string) $config->setting( 'taxonomy', '' );
 		return isset( $options[ $chosen ] ) ? $chosen : (string) array_key_first( $options );
@@ -103,50 +98,5 @@ final class TaxonomyType extends AbstractPostType implements Sortable, Filterabl
 	public function sort_clauses( array $clauses, Config $config, string $order, Screen $screen ): array {
 		$taxonomy = $this->chosen( $config, $screen );
 		return '' === $taxonomy ? $clauses : $this->sort_by_first_term( $clauses, $config, $taxonomy, $order );
-	}
-
-	public function filter_operators( Config $config, Screen $screen ): array {
-		return FilterValues::in_ops( $this, $config, $screen, true );
-	}
-
-	public function filter_options( Config $config, Screen $screen, string $search, int $page, int $per_page ): array {
-		return FilterValues::terms( $this->chosen( $config, $screen ), $search, $page, $per_page );
-	}
-
-	public function filter_labels( Config $config, Screen $screen, array $values ): array {
-		return FilterValues::term_labels( $this->chosen( $config, $screen ), $values );
-	}
-
-	public function filter_condition( Config $config, string $op, mixed $value, Screen $screen, string $alias ): ?array {
-		global $wpdb;
-		$taxonomy = $this->chosen( $config, $screen );
-		if ( '' === $taxonomy ) {
-			return null;
-		}
-		if ( 'empty' === $op || 'not_empty' === $op ) {
-			$any = PostFilter::term_exists( $alias, $taxonomy );
-			return PostFilter::wrap( 'empty' === $op ? "NOT {$any}" : $any );
-		}
-		$ids = PostFilter::list_values( $value, true );
-		if ( ! $ids || ! in_array( $op, array( 'in', 'not_in' ), true ) ) {
-			return null;
-		}
-		$marks  = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-		$exists = PostFilter::term_exists( $alias, $taxonomy, $wpdb->prepare( "{$alias}_x.term_id IN ({$marks})", $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-		return PostFilter::wrap( 'in' === $op ? $exists : "NOT {$exists}" );
-	}
-
-	protected function edit_kind(): string {
-		return 'taxonomy';
-	}
-
-	/**
-	 * @return array{taxonomy:string,allow_create:bool}
-	 */
-	protected function edit_extra( Config $config, Screen $screen ): array {
-		return array(
-			'taxonomy'     => $this->chosen( $config, $screen ),
-			'allow_create' => (bool) $config->setting( 'allow_create', false ),
-		);
 	}
 }

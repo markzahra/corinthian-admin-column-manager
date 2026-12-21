@@ -5,15 +5,10 @@ namespace Corinthian\Columns\Types\Comments;
 use Corinthian\Columns\Config;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
-use Corinthian\Columns\Types\Users\FilterSql;
-use Corinthian\Columns\Types\Users\FiltersField;
 
 defined( 'ABSPATH' ) || exit;
 
-final class CommentDateType extends AbstractCommentType implements Sortable, Filterable {
-
-	use FiltersField;
+class CommentDateType extends AbstractCommentType implements Sortable {
 
 	public function __construct() {
 		parent::__construct( 'date' );
@@ -44,13 +39,5 @@ final class CommentDateType extends AbstractCommentType implements Sortable, Fil
 		global $wpdb;
 		$column = "{$wpdb->comments}.comment_date_gmt";
 		return $this->order_by( $clauses, $column, $order, "({$column} IS NULL OR {$column} < '1000-01-01')" );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => FilterSql::DATE,
-			'expr' => "{$wpdb->comments}.comment_date_gmt",
-		);
 	}
 }

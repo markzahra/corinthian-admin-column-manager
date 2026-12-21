@@ -5,13 +5,10 @@ namespace Corinthian\Columns\Types\Users;
 use Corinthian\Columns\Config;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
 
 defined( 'ABSPATH' ) || exit;
 
-final class UserPostCountType extends AbstractUserType implements Sortable, Filterable {
-
-	use FiltersField;
+class UserPostCountType extends AbstractUserType implements Sortable {
 
 	public function __construct() {
 		parent::__construct( 'post_count' );
@@ -37,7 +34,7 @@ final class UserPostCountType extends AbstractUserType implements Sortable, Filt
 		);
 	}
 
-	private function post_type( Config $config ): string {
+	protected function post_type( Config $config ): string {
 		$type = (string) $config->setting( 'post_type', 'post' );
 		return post_type_exists( $type ) ? $type : 'post';
 	}
@@ -65,13 +62,5 @@ final class UserPostCountType extends AbstractUserType implements Sortable, Filt
 		global $wpdb;
 		$sub = $wpdb->prepare( "(SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_author = {$wpdb->users}.ID AND post_type = %s AND post_status = 'publish')", $this->post_type( $config ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $this->order_by( $clauses, $sub, $order );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => FilterSql::NUMBER,
-			'expr' => $wpdb->prepare( "(SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_author = {$wpdb->users}.ID AND post_type = %s AND post_status = 'publish')", $this->post_type( $config ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		);
 	}
 }

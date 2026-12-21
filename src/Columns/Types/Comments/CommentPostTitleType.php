@@ -5,15 +5,10 @@ namespace Corinthian\Columns\Types\Comments;
 use Corinthian\Columns\Config;
 use Corinthian\Columns\Sortable;
 use Corinthian\Screens\Screen;
-use Corinthian\Columns\Filterable;
-use Corinthian\Columns\Types\Users\FilterSql;
-use Corinthian\Columns\Types\Users\FiltersField;
 
 defined( 'ABSPATH' ) || exit;
 
-final class CommentPostTitleType extends AbstractCommentType implements Sortable, Filterable {
-
-	use FiltersField;
+class CommentPostTitleType extends AbstractCommentType implements Sortable {
 
 	public function __construct() {
 		parent::__construct( 'post_title' );
@@ -43,13 +38,5 @@ final class CommentPostTitleType extends AbstractCommentType implements Sortable
 		global $wpdb;
 		$sub = "(SELECT pp.post_title FROM {$wpdb->posts} pp WHERE pp.ID = {$wpdb->comments}.comment_post_ID)";
 		return $this->order_by( $clauses, $sub, $order, self::blank( $sub ) );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => FilterSql::TEXT,
-			'expr' => "(SELECT pp.post_title FROM {$wpdb->posts} pp WHERE pp.ID = {$wpdb->comments}.comment_post_ID)",
-		);
 	}
 }

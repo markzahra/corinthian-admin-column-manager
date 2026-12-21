@@ -208,7 +208,7 @@ if ( config ) {
 		const table = document.querySelector( 'table.wp-list-table' );
 		let toolbar = null;
 		if ( table ) {
-			// Filter bar and bulk edit sit together above the table.
+			// A toolbar above the table that add-ons fill through corinthian.table.ready.
 			toolbar = document.createElement( 'div' );
 			toolbar.className = 'corinthian-toolbar';
 			const anchor = table.closest( '.corinthian-scroll' ) || table;

@@ -3,10 +3,7 @@
 namespace Corinthian\Columns\Types\Sites;
 
 use Corinthian\Columns\Config;
-use Corinthian\Columns\Filterable;
 use Corinthian\Columns\Sortable;
-use Corinthian\Columns\Types\Users\FilterSql;
-use Corinthian\Columns\Types\Users\FiltersField;
 use Corinthian\Screens\Screen;
 
 defined( 'ABSPATH' ) || exit;
@@ -14,9 +11,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Registered and last updated, both stored in UTC on the blogs table.
  */
-final class SiteDateType extends AbstractSiteType implements Sortable, Filterable {
-
-	use FiltersField;
+class SiteDateType extends AbstractSiteType implements Sortable {
 
 	public function label(): string {
 		return 'registered' === $this->field ? __( 'Registered', 'corinthian-admin-column-manager' ) : __( 'Last updated', 'corinthian-admin-column-manager' );
@@ -44,13 +39,5 @@ final class SiteDateType extends AbstractSiteType implements Sortable, Filterabl
 		global $wpdb;
 		$column = "{$wpdb->blogs}.{$this->field}";
 		return $this->order_by( $clauses, $column, $order, "({$column} IS NULL OR {$column} < '1000-01-01')" );
-	}
-
-	protected function filter_spec( Config $config, Screen $screen ): ?array {
-		global $wpdb;
-		return array(
-			'kind' => FilterSql::DATE,
-			'expr' => "{$wpdb->blogs}.{$this->field}",
-		);
 	}
 }
