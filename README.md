@@ -17,7 +17,7 @@
 - `wp corinthian import-admin-columns` to bring over views saved by the Admin Columns plugin
 - Network Users and Sites screens on multisite
 
-[Corinthian Pro](https://github.com/markzahra/corinthian-pro) adds smart filters and saved segments, inline and bulk editing, CSV export, conditional formatting and plugin integrations.
+[Corinthian Pro](https://github.com/RebelCode/corinthian-pro) adds smart filters and saved segments, inline and bulk editing, CSV export, conditional formatting and plugin integrations.
 
 ## Requirements
 
