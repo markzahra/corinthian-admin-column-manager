@@ -55,7 +55,7 @@ class PostTypeScreen extends Screen {
 			$this->render_hook(),
 			function ( $column, $post_id ) {
 				if ( str_starts_with( (string) $column, 'corinthian-' ) ) {
-					echo $this->cell( (string) $column, (int) $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Column types return escaped HTML.
+					echo wp_kses_post( $this->cell( (string) $column, (int) $post_id ) );
 				}
 			},
 			10,

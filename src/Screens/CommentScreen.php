@@ -35,7 +35,7 @@ final class CommentScreen extends Screen {
 			'manage_comments_custom_column',
 			function ( $column, $comment_id ) {
 				if ( str_starts_with( (string) $column, 'corinthian-' ) ) {
-					echo $this->cell( (string) $column, (int) $comment_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Column types return escaped HTML.
+					echo wp_kses_post( $this->cell( (string) $column, (int) $comment_id ) );
 				}
 			},
 			10,

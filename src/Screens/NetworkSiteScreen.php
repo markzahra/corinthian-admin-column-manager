@@ -41,7 +41,7 @@ final class NetworkSiteScreen extends Screen {
 			'manage_sites_custom_column',
 			function ( $column, $blog_id ) {
 				if ( $this->is_current() && str_starts_with( (string) $column, 'corinthian-' ) ) {
-					echo $this->cell( (string) $column, (int) $blog_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Column types return escaped HTML.
+					echo wp_kses_post( $this->cell( (string) $column, (int) $blog_id ) );
 				}
 			},
 			10,
