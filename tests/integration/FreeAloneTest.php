@@ -205,6 +205,44 @@ class FreeAloneTest extends WP_UnitTestCase {
 		$this->assertSame( '', get_user_meta( get_current_user_id(), \Corinthian\Admin\TableUi::widths_meta_key( 'users', $set->id ), true ) );
 	}
 
+	public function test_the_widths_routes_check_the_set_before_their_callbacks_run(): void {
+		$set     = $this->plugin->sets->save( $this->proish_set( 'users' ) );
+		$widths  = static function ( string $method, int $set_id ): \WP_REST_Response {
+			$request = new WP_REST_Request( $method, '/corinthian/v1/widths' );
+			$request->set_param( 'screen', 'users' );
+			$request->set_param( 'set', $set_id );
+			if ( 'POST' === $method ) {
+				$request->set_param( 'widths', array( 'corinthian-c1' => 300 ) );
+			}
+			return rest_do_request( $request );
+		};
+		$handled = 0;
+		$count   = static function ( $result, $request ) use ( &$handled ) {
+			if ( '/corinthian/v1/widths' === $request->get_route() ) {
+				++$handled;
+			}
+			return $result;
+		};
+		add_filter( 'rest_dispatch_request', $count, 10, 2 );
+
+		foreach ( array( 'POST', 'DELETE' ) as $method ) {
+			wp_set_current_user( 0 );
+			$this->assertSame( 401, $widths( $method, $set->id )->get_status(), "{$method} logged out" );
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+			$this->assertSame( 404, $widths( $method, $set->id )->get_status(), "{$method} without access to the screen" );
+		}
+		$this->assertSame( 0, $handled, 'A refused request never reaches the callback.' );
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		$this->assertSame( 404, $widths( 'POST', $set->id + 999 )->get_status(), 'a set that does not exist' );
+		$this->assertSame( 200, $widths( 'POST', $set->id )->get_status() );
+		$this->assertSame( array( 'corinthian-c1' => 300 ), get_user_meta( $admin, \Corinthian\Admin\TableUi::widths_meta_key( 'users', $set->id ), true ) );
+		$this->assertSame( 200, $widths( 'DELETE', $set->id )->get_status() );
+		$this->assertSame( '', get_user_meta( $admin, \Corinthian\Admin\TableUi::widths_meta_key( 'users', $set->id ), true ) );
+		remove_filter( 'rest_dispatch_request', $count, 10 );
+	}
+
 	public function test_word_counts_are_stored_only_when_a_set_uses_them(): void {
 		$before = self::factory()->post->create();
 		$this->assertSame( '', get_post_meta( $before, \Corinthian\Columns\Types\WordCountMeta::KEY, true ), 'no set uses word counts yet' );

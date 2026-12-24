@@ -36,14 +36,14 @@ abstract class Screen {
 	}
 
 	/**
-	 * SQL for the smart filter in the current request, compiled once.
+	 * Extra SQL for this screen's query in the current request, collected once.
 	 *
 	 * @return array{join:string,where:string}
 	 */
 	public function filter_sql(): array {
 		if ( null === $this->filter_sql ) {
 			/**
-			 * Filters the SQL fragments the smart filter adds to this screen's query.
+			 * Filters the SQL fragments added to this screen's query.
 			 */
 			$sql              = apply_filters(
 				'corinthian_query_sql',
@@ -186,8 +186,8 @@ abstract class Screen {
 	}
 
 	/**
-	 * Whether the current user may open this list screen at all. REST and
-	 * export entry points check this, since they bypass the admin page's own check.
+	 * Whether the current user may open this list screen at all. REST routes and
+	 * admin-post handlers check this, since they bypass the admin page's own check.
 	 */
 	public function user_can_list(): bool {
 		if ( $this->network_refused() ) {
@@ -221,54 +221,6 @@ abstract class Screen {
 	public function network_refused(): bool {
 		$cap = $this->network_capability();
 		return '' !== $cap && ! current_user_can( $cap );
-	}
-
-	/**
-	 * Whether the current user may see this object's data on this screen.
-	 */
-	public function user_can_read( int $id ): bool {
-		if ( $id <= 0 || $this->network_refused() ) {
-			return false;
-		}
-		switch ( $this->object_type() ) {
-			case 'post':
-				$post = get_post( $id );
-				return $post && ( '' === $this->subtype() || $post->post_type === $this->subtype() ) && current_user_can( 'read_post', $id ) && ( 'publish' === $post->post_status || current_user_can( 'edit_post', $id ) );
-			case 'user':
-				return (bool) get_userdata( $id ) && current_user_can( 'list_users' );
-			case 'comment':
-				return (bool) get_comment( $id ) && current_user_can( 'edit_comment', $id );
-			case 'term':
-				$term = get_term( $id );
-				$tax  = get_taxonomy( $this->subtype() );
-				return $term instanceof \WP_Term && $term->taxonomy === $this->subtype() && $tax && current_user_can( $tax->cap->manage_terms );
-			case 'site':
-				return get_site( $id ) instanceof \WP_Site && current_user_can( 'manage_sites' );
-		}
-		return false;
-	}
-
-	/**
-	 * Extension points for screens whose objects aren't posts, users, comments,
-	 * terms or sites (for example WooCommerce orders in their own tables). The
-	 * core falls back to these for any object type it doesn't handle itself.
-	 */
-	public function can_edit_object( int $id ): bool {
-		return false;
-	}
-
-	public function clean_object_cache( int $id ): void {}
-
-	/**
-	 * Ids matching compiled filter SQL, optionally limited to $within, or null
-	 * when this screen can't run its own query.
-	 *
-	 * @param array{join:string,where:string} $sql
-	 * @param list<int>|null                  $within
-	 * @return list<int>|null
-	 */
-	public function query_ids( array $sql, ?array $within, int $limit ): ?array {
-		return null;
 	}
 
 	/**

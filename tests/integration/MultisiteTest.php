@@ -378,25 +378,18 @@ class MultisiteTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'username' => 'Username' ), $single->filter_columns( array( 'username' => 'Username' ) ), 'no set on the single site screen' );
 	}
 
-	public function test_non_super_admin_is_refused_for_list_and_read(): void {
+	public function test_non_super_admin_cannot_open_the_network_lists(): void {
 		wp_set_current_user( $this->plain_admin );
 		$this->assertFalse( is_super_admin() );
 		$this->assertTrue( current_user_can( 'list_users' ), 'a site admin can list users, so this check is not vacuous' );
 		$this->assertTrue( ( new UserScreen( $this->registry, $this->sets ) )->user_can_list() );
 
 		$this->assertFalse( $this->sites_screen->user_can_list() );
-		$this->assertFalse( $this->sites_screen->user_can_read( $this->ids['alpha'] ) );
-
 		$this->assertFalse( $this->users_screen->user_can_list() );
-		$this->assertFalse( $this->users_screen->user_can_read( $this->plain_admin ) );
-		$this->assertTrue( ( new UserScreen( $this->registry, $this->sets ) )->user_can_read( $this->plain_admin ), 'the single site screen still reads' );
 
 		wp_set_current_user( $this->super );
 		$this->assertTrue( $this->sites_screen->user_can_list() );
-		$this->assertTrue( $this->sites_screen->user_can_read( $this->ids['alpha'] ) );
-		$this->assertFalse( $this->sites_screen->user_can_read( 99999999 ) );
 		$this->assertTrue( $this->users_screen->user_can_list() );
-		$this->assertTrue( $this->users_screen->user_can_read( $this->plain_admin ) );
 	}
 
 	public function test_editor_page_urls_and_menu_for_network_screens(): void {

@@ -2,6 +2,7 @@
 
 namespace Corinthian\Import;
 
+use Corinthian\Columns\Config;
 use Corinthian\Plugin;
 use Corinthian\Sets\ColumnSet;
 
@@ -138,6 +139,7 @@ final class AdminColumnsImporter {
 			// Columns this table showed the last time it was opened; empty until someone opens it.
 			$native  = array_keys( $this->plugin->screens->get( $screen )->native_columns() );
 			$columns = array();
+			$keys    = array(); // Their column name => the key our table sorts by.
 			foreach ( $view['columns'] as $column ) {
 				$mapped = $this->map_column( $column );
 				if ( null !== $mapped && 'native' === $mapped['type'] && $native && ! in_array( $mapped['settings']['key'], $native, true ) ) {
@@ -147,7 +149,9 @@ final class AdminColumnsImporter {
 					$entry['skipped'][] = (string) ( $column['type'] ?? '?' );
 					continue;
 				}
+				$name                = (string) ( $column['name'] ?? $column['type'] ?? '' );
 				$columns[]           = $mapped;
+				$keys[ $name ]       = Config::from_array( $mapped )->table_key();
 				$entry['imported'][] = (string) ( $column['type'] ?? '?' );
 			}
 
@@ -161,7 +165,7 @@ final class AdminColumnsImporter {
 				'screen'   => $screen,
 				'title'    => '' !== trim( $view['title'] ) ? $view['title'] : __( 'Imported view', 'corinthian-admin-column-manager' ),
 				'columns'  => $columns,
-				'settings' => self::widen( $this->map_settings( $view['settings'] ), $also_roles ) + array( 'imported_from' => $view['source'] ),
+				'settings' => self::widen( $this->map_settings( $view['settings'], $keys ), $also_roles ) + array( 'imported_from' => $view['source'] ),
 			);
 
 			$previous = $existing[ $view['source'] ] ?? null;
@@ -308,20 +312,20 @@ final class AdminColumnsImporter {
 	}
 
 	/**
-	 * @param array<string,mixed> $settings
+	 * @param array<string,mixed>  $settings
+	 * @param array<string,string> $keys Their column name => our table key, for the columns that came over.
 	 * @return array<string,mixed>
 	 */
-	private function map_settings( array $settings ): array {
-		$out = array(
-			'roles'             => array_values( array_map( 'strval', (array) ( $settings['roles'] ?? array() ) ) ),
-			'users'             => array_values( array_filter( array_map( 'intval', (array) ( $settings['users'] ?? array() ) ) ) ),
-			'horizontal_scroll' => 'on' === ( $settings['horizontal_scrolling'] ?? '' ),
+	private function map_settings( array $settings, array $keys ): array {
+		$out  = array(
+			'roles'     => array_values( array_map( 'strval', (array) ( $settings['roles'] ?? array() ) ) ),
+			'users'     => array_values( array_filter( array_map( 'intval', (array) ( $settings['users'] ?? array() ) ) ) ),
+			'fit_width' => 'off' === ( $settings['horizontal_scrolling'] ?? '' ),
 		);
-		if ( ! empty( $settings['sorting'] ) && is_string( $settings['sorting'] ) ) {
-			$out['default_sort'] = array(
-				'column' => $settings['sorting'],
-				'order'  => 'asc' === strtolower( (string) ( $settings['sorting_order'] ?? 'desc' ) ) ? 'ASC' : 'DESC',
-			);
+		$sort = is_scalar( $settings['sorting'] ?? null ) ? (string) $settings['sorting'] : '';
+		if ( ! empty( $sort ) && isset( $keys[ $sort ] ) ) {
+			$out['default_orderby'] = $keys[ $sort ];
+			$out['default_order']   = 'asc' === strtolower( (string) ( $settings['sorting_order'] ?? 'desc' ) ) ? 'asc' : 'desc';
 		}
 		return $out;
 	}
