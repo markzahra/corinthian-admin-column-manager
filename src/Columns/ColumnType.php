@@ -34,7 +34,7 @@ interface ColumnType {
 	public function settings_schema( Screen $screen ): array;
 
 	/**
-	 * Raw value for an object, used by render, export and conditional formatting.
+	 * Raw value for an object, before it is formatted for the table cell.
 	 */
 	public function value( int $object_id, Config $config, Screen $screen ): mixed;
 

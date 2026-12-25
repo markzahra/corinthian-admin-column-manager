@@ -10,7 +10,7 @@ final class ColumnSet {
 
 	/**
 	 * @param list<Config>        $columns
-	 * @param array<string,mixed> $settings roles and users (role slugs and user ids; both empty = everyone), per_page, horizontal_scroll, sticky_header.
+	 * @param array<string,mixed> $settings roles and users (role slugs and user ids; both empty = everyone), per_page, default_orderby, default_order, fit_width, sticky_header.
 	 */
 	public function __construct(
 		public readonly int $id,
