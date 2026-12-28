@@ -4,7 +4,7 @@ Tags: admin columns, columns, list table, custom fields, sort
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,10 @@ The admin scripts in `assets/build` are compiled from the files in `assets/src`,
 4. The Users list with its own column set applied.
 
 == Changelog ==
+
+= 0.3.1 =
+* On multisite, column sets for the network Users and Sites screens can be read by network administrators only, the same as editing them.
+* Saving and resetting dragged column widths checks access to the column set before the request runs.
 
 = 0.3.0 =
 * Switching column sets from the set switcher now checks that you can open that list screen.

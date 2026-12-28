@@ -26,7 +26,7 @@ final class WidthsController {
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'save' ),
-					'permission_callback' => 'is_user_logged_in',
+					'permission_callback' => array( $this, 'can_use_set' ),
 					'args'                => array(
 						'screen' => array(
 							'type'     => 'string',
@@ -45,7 +45,7 @@ final class WidthsController {
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'reset' ),
-					'permission_callback' => 'is_user_logged_in',
+					'permission_callback' => array( $this, 'can_use_set' ),
 					'args'                => array(
 						'screen' => array(
 							'type'     => 'string',
@@ -59,6 +59,14 @@ final class WidthsController {
 				),
 			)
 		);
+	}
+
+	public function can_use_set( WP_REST_Request $request ): bool|WP_Error {
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+		$set = $this->visible_set( $request );
+		return is_wp_error( $set ) ? $set : true;
 	}
 
 	public function save( WP_REST_Request $request ): WP_REST_Response|WP_Error {
