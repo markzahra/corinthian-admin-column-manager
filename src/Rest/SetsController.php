@@ -21,8 +21,9 @@ final class SetsController {
 	public function __construct( private Plugin $plugin ) {}
 
 	public function register(): void {
-		$auth  = fn() => current_user_can( Plugin::capability() );
-		$write = fn( WP_REST_Request $request ) => $this->can_write( $request );
+		$auth   = fn() => current_user_can( Plugin::capability() );
+		$list   = fn( WP_REST_Request $request ) => $this->can_manage_screen( (string) $request->get_param( 'screen' ) );
+		$manage = fn( WP_REST_Request $request ) => $this->can_manage( $request );
 
 		register_rest_route(
 			self::NAMESPACE,
@@ -40,13 +41,13 @@ final class SetsController {
 				array(
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'list_sets' ),
-					'permission_callback' => $auth,
+					'permission_callback' => $list,
 					'args'                => array( 'screen' => array( 'type' => 'string' ) ),
 				),
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'create_set' ),
-					'permission_callback' => $write,
+					'permission_callback' => $manage,
 				),
 			)
 		);
@@ -57,17 +58,17 @@ final class SetsController {
 				array(
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_set' ),
-					'permission_callback' => $auth,
+					'permission_callback' => $manage,
 				),
 				array(
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'update_set' ),
-					'permission_callback' => $write,
+					'permission_callback' => $manage,
 				),
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_set' ),
-					'permission_callback' => $write,
+					'permission_callback' => $manage,
 				),
 			)
 		);
@@ -77,22 +78,26 @@ final class SetsController {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'duplicate_set' ),
-				'permission_callback' => $write,
+				'permission_callback' => $manage,
 			)
 		);
 	}
 
-	private function can_write( WP_REST_Request $request ): bool {
-		if ( ! current_user_can( Plugin::capability() ) ) {
-			return false;
-		}
+	/**
+	 * Sets for network admin screens belong to network admins, for reading as well as writing.
+	 */
+	private function can_manage_screen( string $screen ): bool {
+		return current_user_can( Plugin::capability() ) && ( ! str_starts_with( $screen, 'network-' ) || current_user_can( 'manage_network_options' ) );
+	}
+
+	private function can_manage( WP_REST_Request $request ): bool {
 		$body    = (array) $request->get_json_params();
 		$screens = array( (string) ( $body['screen'] ?? '' ) );
 		if ( (int) $request['id'] > 0 ) {
 			$screens[] = (string) $this->plugin->sets->find( (int) $request['id'] )?->screen;
 		}
 		foreach ( $screens as $screen ) {
-			if ( str_starts_with( $screen, 'network-' ) && ! current_user_can( 'manage_network_options' ) ) {
+			if ( ! $this->can_manage_screen( $screen ) ) {
 				return false;
 			}
 		}
@@ -102,7 +107,9 @@ final class SetsController {
 	public function screens(): WP_REST_Response {
 		$out = array();
 		foreach ( $this->plugin->screens->all() as $screen ) {
-			$out[] = $this->describe_screen( $screen );
+			if ( $this->can_manage_screen( $screen->key() ) ) {
+				$out[] = $this->describe_screen( $screen );
+			}
 		}
 		return new WP_REST_Response( $out );
 	}
@@ -154,7 +161,9 @@ final class SetsController {
 	public function list_sets( WP_REST_Request $request ): WP_REST_Response {
 		$screen = (string) $request->get_param( 'screen' );
 		$sets   = '' !== $screen ? $this->plugin->sets->for_screen( $screen ) : $this->plugin->sets->all();
-		return new WP_REST_Response( array_map( static fn( $s ) => $s->to_array(), $sets ) );
+		// Checked on the stored screen too: the database matches the requested key case-insensitively.
+		$sets = array_filter( $sets, fn( $s ) => $this->can_manage_screen( $s->screen ) );
+		return new WP_REST_Response( array_values( array_map( static fn( $s ) => $s->to_array(), $sets ) ) );
 	}
 
 	public function get_set( WP_REST_Request $request ): WP_REST_Response|WP_Error {

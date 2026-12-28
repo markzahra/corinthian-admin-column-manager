@@ -416,10 +416,13 @@ class MultisiteTest extends WP_UnitTestCase {
 	/**
 	 * @return array<string,mixed>|null
 	 */
-	private function rest_write( string $method, string $route, array $body ): ?array {
+	private function rest( string $method, string $route, array $body = array(), array $query = array() ): ?array {
 		$request = new \WP_REST_Request( $method, $route );
-		$request->set_header( 'content-type', 'application/json' );
-		$request->set_body( (string) wp_json_encode( $body ) );
+		$request->set_query_params( $query );
+		if ( 'GET' !== $method ) {
+			$request->set_header( 'content-type', 'application/json' );
+			$request->set_body( (string) wp_json_encode( $body ) );
+		}
 		do_action( 'rest_api_init' );
 		$response = rest_get_server()->dispatch( $request );
 		return array(
@@ -436,22 +439,22 @@ class MultisiteTest extends WP_UnitTestCase {
 		);
 
 		wp_set_current_user( $this->plain_admin );
-		$created = $this->rest_write( 'POST', '/corinthian/v1/sets', $payload );
+		$created = $this->rest( 'POST', '/corinthian/v1/sets', $payload );
 		$this->assertContains( $created['status'], array( 401, 403 ), 'a main-site admin cannot create a network set' );
 
 		wp_set_current_user( $this->super );
-		$created = $this->rest_write( 'POST', '/corinthian/v1/sets', $payload );
+		$created = $this->rest( 'POST', '/corinthian/v1/sets', $payload );
 		$this->assertSame( 201, $created['status'] );
 		$id = (int) $created['data']['id'];
 
 		wp_set_current_user( $this->plain_admin );
-		$updated = $this->rest_write( 'PUT', '/corinthian/v1/sets/' . $id, array( 'title' => 'Hijacked' ) );
+		$updated = $this->rest( 'PUT', '/corinthian/v1/sets/' . $id, array( 'title' => 'Hijacked' ) );
 		$this->assertContains( $updated['status'], array( 401, 403 ) );
-		$deleted = $this->rest_write( 'DELETE', '/corinthian/v1/sets/' . $id, array() );
+		$deleted = $this->rest( 'DELETE', '/corinthian/v1/sets/' . $id, array() );
 		$this->assertContains( $deleted['status'], array( 401, 403 ) );
 		$this->assertSame( 'Network', $this->sets->find( $id )->title );
 
-		$site_set = $this->rest_write(
+		$site_set = $this->rest(
 			'POST',
 			'/corinthian/v1/sets',
 			array(
@@ -461,6 +464,43 @@ class MultisiteTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( 201, $site_set['status'], 'single site screens stay writable for site admins' );
+	}
+
+	public function test_network_sets_need_manage_network_options_to_read(): void {
+		$body    = static fn( string $screen, string $title ): array => array(
+			'screen'  => $screen,
+			'title'   => $title,
+			'columns' => array(),
+		);
+		$network = (int) $this->rest( 'POST', '/corinthian/v1/sets', $body( 'network-users', 'Network' ) )['data']['id'];
+		$site    = (int) $this->rest( 'POST', '/corinthian/v1/sets', $body( 'users', 'Site' ) )['data']['id'];
+		$read    = function ( array $query = array() ): array {
+			$response = $this->rest( 'GET', '/corinthian/v1/sets', array(), $query );
+			return array( $response['status'], 200 === $response['status'] ? wp_list_pluck( $response['data'], 'id' ) : array() );
+		};
+		$screens = fn(): array => wp_list_pluck( $this->rest( 'GET', '/corinthian/v1/screens' )['data'], 'key' );
+
+		$this->assertSame( 200, $this->rest( 'GET', '/corinthian/v1/sets/' . $network )['status'] );
+		$this->assertSame( array( 200, array( $network ) ), $read( array( 'screen' => 'network-users' ) ) );
+		$this->assertContains( $network, $read()[1] );
+		$this->assertContains( 'network-users', $screens() );
+		$this->assertContains( 'network-sites', $screens() );
+
+		wp_set_current_user( $this->plain_admin );
+		$this->assertSame( 403, $this->rest( 'GET', '/corinthian/v1/sets/' . $network )['status'] );
+		$this->assertSame( 403, $read( array( 'screen' => 'network-users' ) )[0] );
+		$this->assertSame( array(), $read( array( 'screen' => 'Network-Users' ) )[1], 'the database matches this spelling as well' );
+		$this->assertNotContains( $network, $read()[1] );
+		$this->assertSame( array(), preg_grep( '/^network-/', $screens() ) );
+
+		$this->assertSame( 200, $this->rest( 'GET', '/corinthian/v1/sets/' . $site )['status'], 'single site sets stay readable for site admins' );
+		$this->assertSame( array( 200, array( $site ) ), $read( array( 'screen' => 'users' ) ) );
+		$this->assertContains( 'users', $screens() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		foreach ( array( '/screens', '/sets', '/sets/' . $site ) as $route ) {
+			$this->assertSame( 403, $this->rest( 'GET', '/corinthian/v1' . $route )['status'], $route );
+		}
 	}
 
 	public function test_super_admins_without_a_role_match_administrator_sets(): void {
