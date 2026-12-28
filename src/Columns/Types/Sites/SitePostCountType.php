@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Published posts of a site. Each count switches to the site, so results are
  * cached for five minutes and a single request looks up at most LOOKUP_CAP
- * sites; rows beyond that show a dash instead of timing out an export.
+ * sites; rows beyond that show a dash instead of timing out the request.
  */
 final class SitePostCountType extends AbstractSiteType {
 
